@@ -1,0 +1,9 @@
+[Unit]
+Description=Pixel internal microphone and audio DSP
+After=t3-audio-map.service
+Requires=t3-audio-map.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /opt/t3-phone/audio/start
+TimeoutStartSec=45

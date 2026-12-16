@@ -1,0 +1,31 @@
+#!/bin/bash
+set -eu
+cd /opt/t3-phone/audio
+test "$(uname -r)" = 4.19.278-g7b0944645172-ab10812814
+for i in {1..20}; do
+    if /t3/bin/qrtr-lookup | grep -qE '^ +64 +1 +1 '; then break; fi
+    sleep .25
+done
+/t3/bin/qrtr-lookup | grep -qE '^ +64 +1 +1 '
+while read -r file; do
+    name=$(/usr/sbin/modinfo -F name "drivers/$file")
+    if [ ! -d "/sys/module/$name" ]; then
+        echo "Loading $name"
+        /usr/sbin/insmod "drivers/$file"
+    fi
+done < order
+test "$(cat /sys/bus/msm_subsys/devices/subsys3/name)" = adsp
+if [ "$(cat /sys/bus/msm_subsys/devices/subsys3/state)" != ONLINE ]; then
+    echo 1 > /sys/kernel/boot_adsp/boot
+fi
+for i in {1..80}; do
+    if grep -q 'sm7250-bolero-snd-card' /proc/asound/cards &&
+       grep -q 'ZLatency Capture' /proc/asound/card0/pcm69c/info &&
+       [ -c /dev/snd/pcmC0D69c ]; then
+        amixer -qc0 cset 'name=SoundTrigger1 Enable' ZERO
+        amixer -qc0 cset 'name=DSP ADC' off
+        exit 0
+    fi
+    sleep .25
+done
+exit 1

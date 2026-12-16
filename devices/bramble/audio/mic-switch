@@ -1,0 +1,25 @@
+#!/bin/bash
+# The seat closes stdin on navigation or lock. Also shut down after Pulse
+# suspends the PCM, even if WebKit omits its end-of-capture notification.
+set -eu
+# On Bramble the ZLatency PCM runs with silence unless the SoundTrigger1
+# mixer routes DSP_IN1 through Audio LDO Mic1. No hotword model is loaded.
+mixer() { /usr/bin/amixer -q -c0 cset "name=$1" "$2"; }
+release_mic() {
+    mixer 'SoundTrigger1 Enable' ZERO || :
+    mixer 'DSP ADC' off || :
+}
+trap release_mic EXIT
+trap 'exit 0' TERM INT HUP
+mixer 'SoundTrigger1 Enable' ON
+mixer 'DSP ADC' on
+deadline=$((SECONDS+5))
+while :; do
+    read -r -t .25 && break || status=$?
+    (( status > 128 )) || break
+    if grep -q '^state: RUNNING' /proc/asound/card0/pcm69c/sub0/status; then
+        deadline=$((SECONDS+1))
+    elif (( SECONDS >= deadline )); then
+        break
+    fi
+done

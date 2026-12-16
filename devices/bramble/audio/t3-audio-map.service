@@ -1,0 +1,12 @@
+[Unit]
+Description=Pixel audio service registry for the downstream QRTR kernel
+After=t3-hardware.service
+Requires=t3-hardware.service
+ConditionPathExists=/run/radio
+ConditionPathExists=/dev/subsys_adsp
+[Service]
+Type=simple
+ExecStartPre=/bin/bash /opt/t3-phone/audio/prepare
+ExecStart=/opt/t3-phone/audio/pd-mapper
+Restart=on-failure
+RestartSec=5

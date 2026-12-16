@@ -1,0 +1,5 @@
+load-module module-native-protocol-unix socket=/var/lib/t3view/run/mic.sock
+load-module module-null-sink sink_name=Silent rate=48000 channels=2
+load-module module-alsa-source device=hw:0,69 source_name=PixelMic format=s16le rate=16000 channels=1 channel_map=mono fragments=8 fragment_size=4096 tsched=0 mmap=0 source_properties=device.description=Pixel_Microphone
+set-default-source PixelMic
+load-module module-suspend-on-idle timeout=1

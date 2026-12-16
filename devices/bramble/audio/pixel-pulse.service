@@ -1,0 +1,14 @@
+[Unit]
+Description=Private PulseAudio for the T3 view
+After=pixel-audio.service
+Requires=pixel-audio.service
+[Service]
+User=t3view
+SupplementaryGroups=audio
+Environment=XDG_RUNTIME_DIR=/var/lib/t3view/run
+Environment=HOME=/var/lib/t3view
+ExecStart=/usr/bin/pulseaudio -nF /opt/t3-phone/audio/pixel.pa --daemonize=no --disallow-module-loading --exit-idle-time=-1 --use-pid-file=no --disable-shm --log-target=stderr
+NoNewPrivileges=true
+PrivateNetwork=true
+Restart=on-failure
+RestartSec=4

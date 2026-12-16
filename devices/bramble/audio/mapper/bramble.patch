@@ -1,0 +1,49 @@
+--- a/pd-mapper.c
++++ b/pd-mapper.c
+@@ -193,7 +193,7 @@
+ 	return 0;
+ }
+ 
+-#define FIRMWARE_BASE	"/lib/firmware/"
++#define FIRMWARE_BASE	"/run/radio/"
+ 
+ static int pd_enumerate_jsons(struct assoc *json_set)
+ {
+@@ -210,7 +210,7 @@
+ 	size_t len;
+ 	size_t n;
+ 
+-	class_fd = open("/sys/class/remoteproc", O_RDONLY | O_DIRECTORY);
++	class_fd = open("/run/t3-pil", O_RDONLY | O_DIRECTORY);
+ 	if (class_fd < 0) {
+ 		warn("failed to open remoteproc class");
+ 		return -1;
+@@ -236,7 +236,7 @@
+ 		if (firmware_fd < 0)
+ 			continue;
+ 
+-		n = read(firmware_fd, firmware_value, sizeof(firmware_value));
++		n = read(firmware_fd, firmware_value, sizeof(firmware_value)-1);
+ 		close(firmware_fd);
+ 		if (n < 0) {
+ 			continue;
+@@ -327,9 +327,16 @@
+ 		exit(1);
+ 	}
+ 
+-	ret = qrtr_publish(fd, SERVREG_QMI_SERVICE,
+-			   SERVREG_QMI_VERSION, SERVREG_QMI_INSTANCE);
+-	if (ret < 0) {
++	/* The downstream QRTR driver needs the actual source node and port. */
++    sl = sizeof(sq);
++    if (getsockname(fd, (struct sockaddr *)&sq, &sl)) return 1;
++    if (!sq.sq_port && bind(fd, (struct sockaddr *)&sq, sl)) { perror("bind"); return 1; }
++    if (getsockname(fd, (struct sockaddr *)&sq, &sl)) return 1;
++    struct qrtr_ctrl_pkt announce = { .cmd = QRTR_TYPE_NEW_SERVER,
++        .server = { SERVREG_QMI_SERVICE, SERVREG_QMI_VERSION, sq.sq_node, sq.sq_port } };
++    sq.sq_port = QRTR_PORT_CTRL;
++    ret = sendto(fd, &announce, sizeof announce, 0, (struct sockaddr *)&sq, sl);
++    if (ret < 0) {
+ 		fprintf(stderr, "failed to publish service registry service\n");
+ 		exit(1);
+ 	}
