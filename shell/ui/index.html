@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
+  <title>T3 Phone</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="icons.js"></script>
+  <script defer src="wallpaper.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="clock.js"></script>
+  <script defer src="keyboard.js"></script>
+  <script defer src="notes.js"></script>
+</head>
+<body data-screen="lock">
+  <canvas id="wallpaper" width="1080" height="2340"></canvas>
+  <canvas id="frost" width="144" height="312" aria-hidden="true"></canvas>
+  <div id="scene-mark" aria-hidden="true"></div>
+  <button id="status" data-do="controls" aria-label="Quick settings">
+    <span id="corner-time" data-time></span>
+    <span id="status-readings">
+      <span data-field="temperature"></span>
+      <span class="status-ram" aria-label="Available RAM"><i data-icon="memory"></i><span data-field="free"></span></span>
+    </span>
+    <span class="spacer"></span>
+    <i data-icon="torch" data-if="torch" hidden></i>
+    <i id="radio" data-icon="wifi"></i>
+    <span id="battery"><span id="charge"></span><i data-icon="bolt" data-if="charging" hidden></i></span>
+    <span data-field="battery"></span>
+  </button>
+  <main>
+    <section id="lock">
+      <button class="padlock" data-do="unlock" aria-label="Unlock"><i data-icon="lock"></i></button>
+      <div class="date" data-date></div>
+      <button class="digits" data-do="unlock" aria-label="Unlock phone"><span data-time></span><small data-period></small></button>
+      <div class="activity" data-activity hidden></div>
+      <div class="power line" data-if="charging" hidden><i data-icon="bolt"></i>Charging <b data-field="battery"></b></div>
+      <div class="shortcuts line">
+        <button class="round" data-do="torch" aria-label="Flashlight"><i data-icon="torch"></i></button>
+        <button class="unlock" data-do="unlock"><i data-icon="up"></i>Swipe up to open</button>
+        <button class="round" data-do="controls" aria-label="Quick settings"><i data-icon="sliders"></i></button>
+      </div>
+    </section>
+    <section id="home" hidden>
+      <button class="home-clock" data-do="clock"><span data-date></span><span class="time-line"><strong data-time></strong><small data-period></small></span></button>
+      <button class="activity" data-do="clock-activity" data-activity hidden></button>
+      <div class="apps">
+        <button data-do="clock"><div class="app-icon dial"><span id="hour"></span><span id="minute"></span></div>Clock</button>
+        <button data-do="notes"><div class="app-icon paper"><i data-icon="notes"></i></div>Notes</button>
+        <button data-do="t3"><div class="app-icon logo">T3</div>T3 Code</button>
+        <button data-do="settings"><div class="app-icon gear"><i data-icon="settings"></i></div>Settings</button>
+      </div>
+      <div class="dock line">
+        <button data-do="torch" aria-label="Flashlight"><i data-icon="torch"></i>Light</button>
+        <button data-do="camera" aria-label="Camera" id="open-camera" hidden><i data-icon="camera"></i>Camera</button>
+        <button data-do="controls" aria-label="Quick settings"><i data-icon="sliders"></i>Controls</button>
+        <button data-do="lock" aria-label="Lock screen"><i data-icon="lock"></i>Lock</button>
+      </div>
+    </section>
+    <section class="sheet" id="controls" hidden>
+      <header><h1>Quick settings</h1><button data-do="back" aria-label="Close"><i data-icon="close"></i></button></header>
+      <div class="detail" data-date></div>
+      <div class="tiles">
+        <button data-do="torch"><i data-icon="torch"></i>Flashlight <small data-field="torch"></small></button>
+        <button data-do="lock"><i data-icon="lock"></i>Lock screen<small>Turn display off</small></button>
+      </div>
+      <div class="light-control">
+        <div class="row"><i data-icon="sun"></i>Brightness<b class="end" data-field="light"></b></div>
+        <div class="slider" id="brightness" role="slider" aria-label="Brightness" aria-valuemin="1" aria-valuemax="100"><div class="level"></div></div>
+      </div>
+      <div class="group summary">
+        <button class="row" data-do="system"><i data-icon="wifi" data-network></i>Wi-Fi<b class="end" data-field="wifi"></b><i data-icon="next"></i></button>
+        <button class="row" data-do="system"><i data-icon="battery"></i><span data-field="power"></span><b class="end" data-field="battery"></b><i data-icon="next"></i></button>
+        <button class="row" data-do="t3"><i data-icon="terminal"></i>T3 Code<b class="end" data-field="server"></b><i data-icon="next"></i></button>
+      </div>
+      <button class="wide" data-do="settings" id="more"><i data-icon="settings"></i>Settings</button>
+    </section>
+    <section class="sheet" id="settings" hidden>
+      <header><h1>Settings</h1><button data-do="home" aria-label="Home"><i data-icon="close"></i></button></header>
+      <h2>Display</h2>
+      <div class="group">
+        <div class="light-control">
+          <div class="row"><i data-icon="sun"></i>Brightness<b class="end" data-field="light"></b></div>
+          <div class="slider" role="slider" aria-label="Brightness" aria-valuemin="1" aria-valuemax="100"><div class="level"></div></div>
+        </div>
+        <div class="row"><i data-icon="moon"></i>Auto-lock</div>
+        <div class="options" id="duration" role="group" aria-label="Auto-lock">
+          <button data-timeout="30">30s</button><button data-timeout="60">1m</button><button data-timeout="120">2m</button><button data-timeout="300">5m</button>
+        </div>
+      </div>
+      <h2>Appearance</h2>
+      <div class="group">
+        <button data-do="format" class="row" role="switch"><i data-icon="clock"></i>24-hour clock<span class="switch end" id="format"></span></button>
+        <button data-do="motion" class="row" role="switch"><i data-icon="motion"></i>Animations<span class="switch end" id="motion"></span></button>
+        <div class="row"><i data-icon="wallpaper"></i>Wallpaper</div>
+        <div class="options" id="themes" role="group" aria-label="Wallpaper"></div>
+      </div>
+      <h2>Device</h2>
+      <div class="group">
+        <button data-do="system" class="row"><i data-icon="phone"></i>About this phone<i class="end" data-icon="next"></i></button>
+        <button data-do="lock" class="row"><i data-icon="lock"></i>Lock screen<b class="end">Swipe to unlock</b></button>
+      </div>
+    </section>
+    <section class="sheet" id="system" hidden>
+      <header><button class="back" data-do="back" aria-label="Back"><i data-icon="next"></i></button><h1>About this phone</h1></header>
+      <div class="model"><strong data-field="model">Phone</strong><span data-field="platform">Linux</span></div>
+      <div class="group resources">
+        <div class="resource"><div class="line">Available RAM<b class="end" data-field="ram"></b></div><div class="meter"><div id="ram-meter"></div></div></div>
+        <div class="resource"><div class="line">Free storage<b class="end" data-field="storage"></b></div><div class="meter"><div id="disk-meter"></div></div></div>
+        <div class="row">Graphics<b class="end" data-field="graphics"></b></div>
+        <div class="row">Uptime<b class="end" data-field="uptime"></b></div>
+      </div>
+      <h2>Connections</h2>
+      <div class="group">
+        <button class="row" data-do="reconnect"><i data-icon="wifi" data-network></i><span>Wi-Fi<small data-field="address"></small></span><b class="end" id="reconnect">Reconnect</b></button>
+        <button class="row" data-do="t3"><i data-icon="terminal"></i><span>T3 Code<small>127.0.0.1:3773</small></span><b class="end" data-field="server"></b><i data-icon="next"></i></button>
+      </div>
+      <h2>Battery</h2>
+      <div class="group">
+        <div class="row"><i data-icon="battery"></i><span data-field="power"></span><b class="end" data-field="battery"></b></div>
+        <div class="row"><i data-icon="bolt"></i>Current<b class="end" data-field="current"></b></div>
+        <div class="row"><i data-icon="temp"></i>Temperature<b class="end" data-field="temperature"></b></div>
+      </div>
+      <p>SSH port 22 · Volume keys adjust brightness</p>
+    </section>
+    <section class="sheet" id="clock" hidden>
+      <header><h1>Clock</h1><button data-do="home" aria-label="Home"><i data-icon="close"></i></button></header>
+      <div class="world">
+        <div class="time-line"><strong data-time></strong><small data-period></small></div>
+        <div data-date></div><small id="zone"></small>
+      </div>
+      <div class="tabs" aria-label="Clock tools" role="group">
+        <button data-do="stopwatch">Stopwatch</button><button data-do="countdown">Timer</button>
+      </div>
+      <div class="watch" id="stopwatch">
+        <output id="timer" aria-live="off">00:00.0</output>
+        <div class="line"><button data-do="lap" id="lap" disabled>Reset</button><button class="accent" id="start" data-do="start">Start</button></div>
+        <div id="laps" data-scroll></div>
+      </div>
+      <div class="watch" id="countdown" hidden>
+        <div id="picker">
+          <div class="line step"><button data-adjust="3600" aria-label="Add hour">+</button><button data-adjust="60" aria-label="Add minute">+</button><button data-adjust="1" aria-label="Add second">+</button></div>
+          <output id="duration-clock" aria-live="off"></output>
+          <div class="line" id="units"><span>Hours</span><span>Minutes</span><span>Seconds</span></div>
+          <div class="line step"><button data-adjust="-3600" aria-label="Subtract hour">−</button><button data-adjust="-60" aria-label="Subtract minute">−</button><button data-adjust="-1" aria-label="Subtract second">−</button></div>
+          <div class="meter" id="time-meter" hidden><div></div></div>
+        </div>
+        <div class="options" id="presets"><button data-minutes="1">1m</button><button data-minutes="5">5m</button><button data-minutes="10">10m</button><button data-minutes="25">25m</button></div>
+        <div class="line"><button data-do="timer-reset" id="timer-reset">Reset</button><button class="accent" data-do="timer-toggle" id="timer-toggle">Start</button></div>
+        <p id="timer-hint">Silent timer · Time left shows on the lock screen.</p>
+      </div>
+    </section>
+    <section id="camera" hidden>
+      <header>
+        <button data-do="home" aria-label="Close camera"><i data-icon="close"></i></button>
+        <span id="camera-title">Camera</span><span id="privacy"></span>
+      </header>
+      <div id="finder">
+        <i data-icon="camera"></i>
+        <strong id="camera-label"></strong>
+        <button data-do="retry" id="retry" hidden>Try again</button>
+      </div>
+      <div id="lens" class="line">
+        <button data-do="wide">Wide</button><button data-do="main">Main</button>
+      </div>
+      <div class="camera-tools">
+        <span id="resolution"></span>
+        <button id="shutter" data-do="shutter" aria-label="Take photo" disabled></button>
+        <button id="flip" data-do="flip" aria-label="Switch front and rear cameras"><i data-icon="flip"></i></button>
+      </div>
+    </section>
+    <section class="sheet" id="notes" hidden>
+      <header><h1>Notes</h1><button data-do="home" aria-label="Home"><i data-icon="close"></i></button></header>
+      <div id="library" hidden>
+        <div class="line note-meta"><span id="note-count"></span><button data-do="note-new">New note</button></div>
+        <div class="line" id="find">
+          <button data-do="note-find" id="search"><i data-icon="search"></i><span id="query">Search notes</span></button>
+          <button id="clear-query" data-do="note-clear" aria-label="Clear search" hidden><i data-icon="close"></i></button>
+          <button data-do="note-find-done" id="find-done" hidden>Done</button>
+        </div>
+        <div id="note-list" data-scroll></div>
+      </div>
+      <div id="editor">
+        <div class="line note-meta">
+          <button data-do="note-list"><i class="back" data-icon="next"></i>All notes</button>
+          <button class="end" data-do="note-undo" id="undo" disabled>Undo</button>
+          <button data-do="note-edit" id="edit">Done</button>
+        </div>
+        <div id="note" role="textbox" aria-label="Note text" aria-multiline="true" data-scroll><span id="note-text"></span><span id="caret"></span></div>
+        <div class="line note-footer"><span id="saved" role="status"></span><button class="end" data-do="note-delete">Delete</button></div>
+      </div>
+      <div id="keys"></div>
+    </section>
+    <section id="t3" hidden>
+      <div class="launch"><div class="app-icon logo">T3</div><strong>T3 Code</strong><small data-field="launch">Connecting…</small></div>
+      <div id="t3keys" hidden></div>
+    </section>
+  </main>
+  <button data-do="back" id="handle" aria-label="Go back"></button>
+  <button id="timer-alert" data-do="clock-activity" hidden>Time’s up</button>
+  <output id="toast" hidden></output>
+</body>
+</html>
