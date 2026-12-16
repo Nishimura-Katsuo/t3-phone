@@ -1,0 +1,25 @@
+#version 450
+layout(local_size_x=16, local_size_y=16) in;
+layout(push_constant) uniform Frame { uint phase; } frame;
+layout(std430, set=0, binding=0) buffer Pixels { uint data[]; };
+
+void main() {
+    uvec2 p = gl_GlobalInvocationID.xy;
+    vec2 uv = (vec2(p) + 0.5) / vec2(768.0, 256.0);
+    float t = float(frame.phase) * 0.125;
+    vec3 rgb = vec3(10, 18, 30);
+    for (int i=0; i<5; i++) {
+        float k = float(i) / 4.0;
+        float y = 0.5 + 0.27 * sin(uv.x * 8.0 - t + k * 2.4)
+                           * sin(uv.x * 3.14159265) + (k-0.5)*0.26;
+        float d = abs(uv.y - y);
+        vec3 ink = mix(vec3(53, 200, 154), vec3(62, 114, 224), k);
+        rgb += ink * (1.0-smoothstep(0.002, 0.010, d) + 0.16*exp(-24.0*d));
+    }
+    uvec3 c = uvec3(clamp(rgb, 0.0, 255.0));
+    uint index = p.y * 768 + p.x;
+    data[index] = (c.r << 16) | (c.g << 8) | c.b;
+    // Frame counters at opposite ends exercise both ends of the dispatch.
+    if (index == 0 || index == 768*256-1)
+        data[index] = 0x54000000u ^ (index * 17u + frame.phase);
+}
