@@ -1,0 +1,13 @@
+[Unit]
+Description=Pixel fuel gauge, Qualcomm firmware and Wi-Fi hardware
+After=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=T3_MANAGED_BOOT=1
+ExecStart=/t3/bin/sh /t3/hardware.sh
+TimeoutStartSec=120
+TimeoutStopSec=10
+StandardOutput=append:/run/hardware.log
+StandardError=inherit

@@ -1,0 +1,13 @@
+[Unit]
+Description=Pixel USB recovery bridge
+DefaultDependencies=no
+After=systemd-tmpfiles-setup-dev.service
+Before=shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Environment=T3_MANAGED_BOOT=1
+ExecStart=/t3/bin/sh /t3/usb.sh
+Restart=always
+RestartSec=3
+TimeoutStopSec=10

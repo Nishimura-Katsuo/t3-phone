@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Debian network state and the Pixel reconnect button
+
+[Path]
+PathChanged=/run/systemd/netif/links
+PathExists=/run/t3-wifi-retry
+
+[Install]
+WantedBy=multi-user.target

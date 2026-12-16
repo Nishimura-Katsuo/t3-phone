@@ -1,0 +1,4 @@
+# Google's kernel lacks devtmpfs. mdev creates just the missing device node
+# before normal udev rules assign its permissions, links and systemd tags.
+ACTION=="add", ENV{MAJOR}=="?*", ENV{DEVNAME}=="?*", TEST!="$env{DEVNAME}", IMPORT{program}="/t3/bin/mdev"
+ACTION=="remove", ENV{MAJOR}=="?*", ENV{DEVNAME}=="?*", RUN+="/t3/bin/mdev"

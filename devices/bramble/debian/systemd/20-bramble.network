@@ -1,0 +1,14 @@
+[Match]
+Name=wlan0
+
+[Link]
+RequiredForOnline=routable
+RequiredFamilyForOnline=ipv4
+
+[Network]
+DHCP=ipv4
+
+[DHCPv4]
+# Keep the recovery client's DHCP identity and the existing LAN lease.
+ClientIdentifier=mac
+SendHostname=no

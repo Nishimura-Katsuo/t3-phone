@@ -1,0 +1,8 @@
+[Unit]
+Description=Pixel battery shutdown limits
+After=t3-board.service
+
+[Service]
+ExecStart=/bin/bash /t3/power-monitor.sh
+Restart=on-failure
+RestartSec=3

@@ -59,7 +59,8 @@ SHA256SUMS
 *.dll
 *.exe
 *.zip
-*.tar*
+*.tar
+*.tar.*
 *.tgz
 *.xz
 *.gz

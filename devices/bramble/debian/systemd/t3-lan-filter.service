@@ -1,0 +1,10 @@
+[Unit]
+Description=Restrict direct Pixel T3 access to the selected Wi-Fi peer
+Before=systemd-logind.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /t3/lan-filter.sh
+ExecReload=/bin/bash /t3/lan-filter.sh
+ExecStopPost=/usr/bin/rm -f /run/t3-lan-filter.ready

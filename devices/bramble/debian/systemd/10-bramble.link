@@ -1,0 +1,6 @@
+[Match]
+OriginalName=wlan* p2p* wifi-aware*
+
+[Link]
+NamePolicy=keep kernel
+MACAddressPolicy=none

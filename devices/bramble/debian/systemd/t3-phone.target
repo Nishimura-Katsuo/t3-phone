@@ -1,0 +1,6 @@
+[Unit]
+Description=Pixel 4a 5G board support
+Wants=t3-board.service t3-hardware.service t3-power.service t3-lan-filter.service
+
+[Install]
+WantedBy=multi-user.target
