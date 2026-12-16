@@ -25,8 +25,10 @@ Three RAM boots each loaded 221 modules, passed a short Turnip compute test, mat
 
 The installed display now uses Zink on Turnip for both WPE views. A working EGL probe was insufficient until the [bridge](gpu/README.md) copied the rendered page before swap. Repeated T3 Settings scrolling improved from about 12 to 40–43 fps. A simulated-seat test recorded 20 cache hits out of 20 warm transitions. The median first frame from Settings to home dropped from about 106 ms to 8 ms. Those timings exclude animation and physical presentation.
 
-The UI review exercised 134 touch checks across 17 screen states. Those were development checks on a particular build. The [repeatable offscreen tests](shell/README.md#offline-tests) exercise the checked-in renderer without the panel. Neither test replaces a hardware pass after kernel, GPU or input changes.
+The Prism review recorded 134 touch events and checked 17 screen states in an isolated renderer. On the handset, T3 opened in dark mode without a token prompt. The keyboard reopened after dismissal and remained available after returning from Quick settings. A separate [panel readback](shell/README.md#capture-the-display) produced a 1080 × 2340 PNG. The [repeatable offscreen tests](shell/README.md#offline-tests) exercise the checked-in renderer without the panel.
 
 ## Operating limits
 
 The 4.19 kernel lacks devtmpfs, PID and user namespaces, System V IPC, POSIX message queues and autofs. The port supplies initial device nodes and handles subsequent events through udev. A full `mdev -s` can undo Debian device permissions. Keep it out of normal startup. See [Debian recovery](debian/README.md#lost-connection) before changing init or storage.
+
+T3's separate Chromium preview failed its sandbox check on this kernel even with the missing shared libraries installed. The temporary packages were removed. The on-device T3 client uses WPE WebKit and remained functional. Use a desktop browser through the [SSH tunnel](debian/README.md#use-a-browser-through-an-ssh-tunnel) for the web client, or use the offscreen tests above to check the phone shell.

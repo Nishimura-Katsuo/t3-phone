@@ -15,7 +15,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 FRAME, PRESENTED, DOWN, MOVE, UP, BRIGHTNESS, STATE, WAKE, BLANK, HOME, RELOAD, TORCH, LOCK, \
-    TIMEOUT, ACTIVE, CAMERA, LENS, SHUTTER, RECONNECT, SETTLE = range(1, 21)
+    TIMEOUT, ACTIVE, CAMERA, LENS, SHUTTER, RECONNECT, SETTLE, APP_KEY, APP_MIC = range(1, 23)
 WIRE = struct.Struct("=III10i")
 SIZE = 1080 * 2340 * 4
 STILL, SHADE_DOWN, SHADE_UP, APP_IN, APP_OUT, UNLOCK, FADE = range(7)
@@ -117,6 +117,43 @@ class Host:
         self.worker.wait(timeout=3)
 
 
+def check_keyboard(host):
+    # Only the shell runs here. The simulated seat stands in for the T3 view.
+    host.finger((221, 564))
+    host.expect(FRAME, APP_IN)
+    host.send(APP_KEY, 1)
+    host.receive(.15)
+    host.send(DOWN, 334, 716)
+    host.expect(APP_KEY, 10)  # Holding Return emits Shift+Return.
+    host.send(UP, 334, 716)
+    host.receive(.15)
+    check(not any(e[0] == APP_KEY for e in host.events), "held Return sent a second key on release")
+    host.finger((180, 763))
+    host.expect(APP_KEY, 0)  # The handle dismisses the keyboard before exiting.
+    host.send(APP_KEY, 0)
+    host.send(APP_KEY, 1)
+    host.receive(.15)
+    host.finger((334, 716))
+    host.expect(APP_KEY, 13)
+    host.send(APP_KEY, 0)
+    host.finger((180, 763))
+    host.expect(FRAME, APP_OUT)
+
+
+def check_reconnect(host):
+    host.finger((166, 650))  # Settings → About this phone
+    host.expect(FRAME, FADE)
+    host.finger((275, 415))
+    check(not any(e[0] == RECONNECT for e in host.events), "reconnected without confirmation")
+    host.finger((275, 415))
+    host.expect(RECONNECT)
+    host.send(STATE, 87, 0, 0, 1, 512, 278, 0, 120, 3150, -320)
+    host.finger((275, 415))
+    host.expect(RECONNECT)  # A single tap is enough when already offline.
+    host.finger((44, 78))
+    host.expect(FRAME, FADE)
+
+
 def exercise():
     check(os.getuid() and os.environ.get("T3_OFFSCREEN_TEST") == "1", "Use a disposable test user")
     host = Host()
@@ -131,8 +168,10 @@ def exercise():
         host.drag(SHADE_DOWN, 25, 225, 425)
         host.drag(SHADE_UP, 610, 452, 590, 0)
         host.drag(SHADE_UP, 610, 452, 280)
+        check_keyboard(host)
         host.finger((305, 565))
         host.expect(FRAME, APP_IN)
+        check_reconnect(host)
         host.drag(APP_OUT, 761, 642, 507)
         host.finger((145, 695))
         host.expect(CAMERA, 0)
@@ -159,8 +198,11 @@ def exercise():
         host.receive(.2)
         host.finger((310, 695))
         host.expect(FRAME, SHADE_DOWN)
-        host.finger((150, 350), (217, 350))
-        host.expect(BRIGHTNESS)
+        host.finger((150, 350), (200, 350), (260, 350))
+        light = [e for e in host.events if e[0] == BRIGHTNESS]
+        check(len(light) >= 2 and all(e[2] == 1 for e in light[:-1]) and light[-1][2] == 0,
+              "expected brightness previews followed by one commit")
+        check(light[-1][1] > light[0][1], "brightness did not increase on drag")
         host.send(RELOAD)
         host.expect(ACTIVE, wait=5)
         print("WPE shell checks passed")

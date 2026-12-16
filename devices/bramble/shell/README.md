@@ -5,8 +5,11 @@ The display service runs independently of OpenSSH and the T3 user service. [The 
 ## Using the phone
 
 - Tap or press Power to wake. The wake contact is consumed. Swipe up or tap the clock to unlock. Pull down from the top for Quick settings and swipe up from the bottom to go home.
-- Volume keys change brightness. Settings controls timeout, motion, clock format and wallpaper. About this phone shows resource usage, battery and temperature, GPU status, Wi-Fi address and the local T3 listener.
-- Use Notes for searchable local notes. Double-tap Shift for Caps Lock, hold Backspace to repeat and slide on Space to move the cursor. In T3, hold Return to insert a newline. Clock saves the stopwatch, laps and timer locally. The alert is visual only.
+- The status bar shows battery temperature and available RAM (`MemAvailable`). Open **Settings → About this phone** for available and total RAM and disk space, power, GPU status, Wi-Fi address and the local T3 listener.
+- Volume keys change brightness. Settings controls the screen timeout, motion, clock format and wallpaper.
+- Notes imports the previous scratchpad and searches both titles and bodies. Tap the text to position the cursor. After confirming a deletion, use **Undo delete** before locking or deleting another note.
+- Double-tap Shift for Caps Lock, hold Backspace to repeat and slide on Space to move the cursor. Hold 6 for `^`. In T3, hold Return to insert a newline. Tap the bottom handle to dismiss the keyboard, then tap the editor to reopen it.
+- Clock saves the stopwatch, laps and timer locally. The countdown continues with the screen off. The visual alert appears on wake and does not ring or wake the phone.
 - The torch is independent of the camera. [The camera is disabled](../camera/README.md).
 
 ## Native boundary
@@ -24,6 +27,32 @@ A helper running as `phone` can issue a one-minute pairing credential through a 
 
 The swipe lock does not authenticate the operator. The stock kernel also lacks the namespaces needed for WebKit's regular sandbox. Treat the device as a trusted development console. Do not add untrusted browsing or grant the service account unnecessary privileges.
 
+## Capture the display
+
+With the display service running, wake the phone and show the intended screen. The [readback tool](readback.c) captures the active 1080 × 2340 panel as a PNG, including any visible T3 or Notes content. It refuses capture during camera preview. Keep captures private.
+
+On the phone, run the following as `phone`. The shell opens the file under your account.
+
+~~~sh
+(
+    set -eu
+    umask 077
+    mkdir -p "$HOME/Pictures/Screenshots"
+    file=$(mktemp "$HOME/Pictures/Screenshots/Pixel-XXXXXXXX.png")
+    trap 'rm -f -- "$file"' EXIT
+    sudo /usr/local/libexec/t3-readback > "$file"
+    trap - EXIT
+    printf '%s\n' "$file"
+)
+~~~
+
+Alternatively, from the repository root on the PC, use [the pinned SSH connection](../debian/README.md#recovery-and-deployment-from-the-pc) and save to the ignored `local/` directory. Choose a new filename for each capture.
+
+~~~powershell
+New-Item -ItemType Directory -Force local | Out-Null
+python devices/bramble/debian/phone.py --wlan $ip screen local/panel.png
+~~~
+
 ## Offline tests
 
 Use a disposable non-root Linux environment with networking disconnected, no personal profile or hardware access, and the build dependencies from [provision.sh](../debian/provision.sh). The test disables WebKit's process sandbox inside that environment. From the repository root run the following.
@@ -32,6 +61,8 @@ Use a disposable non-root Linux environment with networking disconnected, no per
 T3_OFFSCREEN_TEST=1 bash devices/bramble/shell/check.sh
 ~~~
 
-[check.sh](check.sh) syntax-checks the JavaScript, compiles and runs the [motion tests](test_motion.c), builds the seat, display utilities, GPU bridge and WPE host, and runs [test_shell.py](test_shell.py) with a simulated seat. Set `T3_BENCHMARK=1` as well for paired cache timings. The test does not measure GPU presentation, open the physical camera or record sound.
+[check.sh](check.sh) checks JavaScript syntax, runs the [motion tests](test_motion.c) and builds the seat, display utilities, GPU bridge and WPE host. [test_shell.py](test_shell.py) runs the renderer against a simulated seat. It checks gestures, keyboard dismissal and reopening, tap versus hold on Return, Wi-Fi reconnect confirmation, brightness changes and the camera test pattern. It never connects to a live T3 session, changes Wi-Fi, opens the camera or records sound.
+
+Set `T3_BENCHMARK=1` for a separate run comparing cache timings. Both modes use software rendering and exclude physical presentation.
 
 On real hardware, inspect `/run/t3-display/stats` and `/run/t3-display/frames` after the [status command](../debian/README.md#recovery-and-deployment-from-the-pc). Use completed frames for timing comparisons. Logs and captures may include private information. See [hardware results](../HARDWARE.md#graphics-and-input).

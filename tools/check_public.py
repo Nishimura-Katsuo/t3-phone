@@ -47,6 +47,10 @@ PATTERNS = {
 }
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b")
 UUID = re.compile(r"(?i)\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b")
+# Early installed boot headers encode the private filesystem UUID as bytes,
+# split across lines. The public header only allocates a buffer for the pin.
+UUID_ARRAY = re.compile(r"(?i)\b(?=\w*uuid)\w+\s*\[[^\]\n]*\]\s*=\s*\{([^{}]*)\}")
+BYTE_LITERAL = re.compile(r"(?i)\b(?:0x[0-9a-f]{1,2}|[0-9]{1,3})u?\b")
 
 
 def sha(data):
@@ -78,6 +82,10 @@ def content_issues(name, data):
         yield "non-UTF-8 content"
         return
     notice = name.endswith("/LICENSE") and sha(data) == NOTICE_HASH
+    for match in UUID_ARRAY.finditer(body):
+        if len(BYTE_LITERAL.findall(match[1])) >= 16:
+            line = body.count("\n", 0, match.start()) + 1
+            yield f"line {line}, embedded volume identifier"
     for n, line in enumerate(body.splitlines(), 1):
         for reason, regex in PATTERNS.items():
             if regex.search(line):

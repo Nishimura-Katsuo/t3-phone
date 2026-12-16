@@ -9,6 +9,7 @@ The reference system boots Debian 13 arm64 on a dedicated ext4 volume. It uses t
 | Task | Guide |
 | --- | --- |
 | SSH on port 22, systemd, T3 nightly, Connect, updates or USB recovery | [Installed system](debian/README.md) |
+| Run SSH and T3 with the display service stopped | [Headless operation](debian/README.md#run-headless) |
 | Edit the live UI or add a screen | [On-device guide](shell/PHONE-GUIDE.md) |
 | Understand and test the seat, renderer and T3 client | [Display stack](shell/README.md) |
 | Diagnose graphics, microphone or camera | [GPU](gpu/README.md) · [Audio](audio/README.md) · [Disabled camera](camera/README.md) |

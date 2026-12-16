@@ -4,6 +4,8 @@ Turn a development handset into a headless Debian machine with a touch interface
 
 This is a source snapshot of a working prototype. It includes the custom interface, native display host, board integration, build tools, recovery procedures and tests. Building for real hardware requires a compatible unlocked device and separate, authorized inputs. There is no downloadable system image.
 
+The Pixel 4a 5G serves primarily as a [headless server](devices/bramble/debian/README.md#run-headless). A [camera test](devices/bramble/camera/README.md) triggered a kernel fault that remains unresolved. The camera stays disabled because it adds little to this use and the fault can interrupt remote access.
+
 ## Start here
 
 - [Explore the UI](shell/README.md) to change screens, gestures, the keyboard or the wallpaper. It uses plain HTML, CSS and JavaScript.

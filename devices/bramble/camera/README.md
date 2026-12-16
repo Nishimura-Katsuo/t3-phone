@@ -1,8 +1,10 @@
-# Pixel camera experiment — disabled
+# Pixel camera experiment — unresolved and disabled
+
+The phone's primary job is to run Debian, SSH and T3 as a headless server. None of those services needs a camera. Given the risk of losing remote access, camera work was deprioritized. The experiment is kept here to document the failure and avoid repeating it.
 
 **Keep the camera disabled on the installed phone.** During a rear-camera timing test, the stock kernel reported a list corruption fault in `cam_vsync_qmi_work` from `cam_sensor_vsync_dev`. RCU stalls followed. Touch, network and storage responsiveness degraded and normal shutdown stalled. A forced restart was needed. Debian replayed the journal and the next orderly boot reported a clean filesystem.
 
-The provider enumerated cameras 0 and 1. The rear stream delivered 45 valid 640 × 480 buffers over 2,586 ms with no buffer errors and five outstanding requests cancelled on flush. No photo or preview pixels were saved or sent to the PC. Receiving buffers does not establish stability. The fault location is known, but the underlying cause has not been established.
+The provider enumerated cameras 0 and 1. The rear stream delivered 45 valid 640 × 480 buffers over 2,586 ms with no buffer errors and five outstanding requests cancelled on flush. No photo or preview pixels were saved or sent to the PC. The underlying cause remains unknown. Later UI checks used simulated camera events and a test pattern only.
 
 ## Isolation
 

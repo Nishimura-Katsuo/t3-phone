@@ -13,6 +13,18 @@ ssh "phone@$ip"
 
 Wi-Fi uses Debian OpenSSH on port **22**. With a matching `Host` entry and `User phone` in your SSH config, plain `ssh $ip` works. The image includes sudo. Choose privileges locally. Passwordless sudo for `phone` would also give T3 and its agents root access. No personal sudoers file or SSH keys ship here.
 
+## Run headless
+
+Blanking the screen leaves Linux and the display service running. To run without the touch UI, first verify you can reconnect over SSH or USB. Keep an SSH session open as `phone`. Stopping the display closes the on-device views. SSH and the T3 user service run independently.
+
+~~~sh
+sudo systemctl stop t3-display
+systemctl is-active ssh
+systemctl --user is-active t3code
+~~~
+
+Use `sudo systemctl start t3-display` to bring the UI back. To keep it off across reboots, use `sudo systemctl disable --now t3-display`. Restore normal startup with `sudo systemctl enable --now t3-display`. If the address changes while the UI is off, use [USB recovery](#recovery-and-deployment-from-the-pc) to check the Wi-Fi lease.
+
 ## Development environment
 
 Use Debian packages normally. Git, GCC/G++, CMake, Ninja, Python 3 with venv and pip, Node.js, npm, tmux, manuals and diagnostic tools are installed. Use a virtual environment for Python dependencies. UTF-8 and the user-local CLI directory work in login shells, single SSH commands and user services. OpenSSH supports SCP, SFTP, and local and reverse forwarding. Remote forwards bind to loopback.
@@ -139,17 +151,17 @@ Use the paired T3 client's provider settings to sign in when needed. See the ups
 
 ## Edit or recover the display
 
-Read `~/AGENTS.md` on the Pixel for the [live editing guide](../shell/PHONE-GUIDE.md). Initial provisioning copies it only when the file is absent. See the [shell guide](../shell/README.md) for the renderer and its tests.
+Use the [current editing guide](../shell/PHONE-GUIDE.md). Initial provisioning creates `~/AGENTS.md` only when absent, so a phone's copy can predate the current UI. Preserve any local instructions. See the [display guide](../shell/README.md) for the renderer, private captures and tests.
 
 ~~~powershell
 python devices/bramble/debian/phone.py --wlan $ip ui
 python devices/bramble/debian/phone.py --wlan $ip build
 ~~~
 
-- `ui` uploads the editable web files as user `phone` and triggers a reload. It replaces matching names and leaves unrelated files alone.
+- `ui` uploads the editable web files as user `phone` and triggers a reload. It replaces matching names and leaves unrelated files alone. Compare on-device edits against `shell/ui/` first. See [sharing source safely](../../../docs/PRIVACY.md#sync-from-a-device).
 - `build` recompiles the native programs, updates service scripts and preserves the existing live UI tree. It leaves current processes running. It needs the packages in [provision.sh](provision.sh), including `liblz4-dev`. The `install` subcommand is for initial provisioning or refreshing those dependencies.
 - For a broken edit, correct the source and push `ui` again. A useful independent check is `python devices/bramble/debian/phone.py --wlan $ip ssh 'tail -20 /run/t3-display/display.log'`. Review logs privately.
-- When ready for a **brief display interruption**, restart just the UI using the command below in your Pixel shell. This loses transient app state and returns to the lock screen. SSH and T3 continue running. Use `sudo systemctl disable --now t3-display` to run without a display and `sudo systemctl enable --now t3-display` to bring it back on this and future boots.
+- After a native rebuild, restart just the UI when ready for a **brief display interruption**. This loses transient app state and returns to the lock screen. Skip this step when [running headless](#run-headless).
 
 ~~~sh
 sudo systemctl restart t3-display
@@ -157,7 +169,7 @@ sudo systemctl restart t3-display
 
 ## Lost connection
 
-1. If the phone is blank, tap once or press Power. Screen blanking keeps Linux awake. Open Settings → About this phone for the current IP. A second tap on the Wi-Fi reconnect control within 1.9 seconds requests reassociation. Give DHCP time to finish and open a fresh SSH session.
+1. If the display service is running, tap once or press Power to wake the screen. Open Settings → About this phone for the current IP. While connected, tap **Reconnect** and then **Confirm** within 3.2 seconds to request reassociation. When offline, a single tap requests it immediately. Give DHCP time to finish and open a fresh SSH session.
 2. If Wi-Fi fails, connect USB and try bulk, then HID. Check `journalctl -b -u wpa_supplicant -u systemd-networkd -u t3-link -u ssh`, `/run/hardware.log` and `/run/wlan-ip`. Debian uses `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` (root only), [networkd](systemd/20-bramble.network) and resolved. On USB, `wpa_cli -i wlan0 reassociate` can restore a lost link. This may interrupt active LAN sessions. The installed recovery init retains the original `/etc/t3/wifi.conf`, [network supervisor](network.sh) and [DHCP hook](dhcp.sh). Its log is `/run/network.log`.
 3. If the display alone repeatedly crashes, setting `/etc/t3/native-panel` before a clean reboot selects the simple diagnostic panel on the following boot. Remove that marker and reboot to return to WPE. Use `sudo systemctl reboot` or `sudo systemctl poweroff` from `phone` for an orderly shutdown. The root recovery shell also supports `/usr/local/sbin/reboot` and `/usr/local/sbin/poweroff`. Avoid a forced restart while storage is active.
 4. If the initramfs cannot identify, check or mount the Debian volume, it can stay in RAM recovery. Connect USB and inspect `/run/boot.log`, `readlink /proc/1/exe` and `/proc/mounts` before considering repairs. Normal PID 1 is `/usr/lib/systemd/systemd`. The installed fallback uses `/usr/local/sbin/t3-init` and provides board access without the T3 user service. In RAM recovery, PID 1 is `/init` and Wi-Fi credentials are unavailable.

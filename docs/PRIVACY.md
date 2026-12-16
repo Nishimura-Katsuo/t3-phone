@@ -9,6 +9,14 @@ Treat an active development checkout as private. A working directory can contain
 - Use documentation addresses such as `192.0.2.80` and placeholders. Check author and committer names, emails and timezone offsets. Configure a public alias or a private email relay before creating public history.
 - Add only reviewed paths by name. Check for ignored files already tracked. Avoid `git add -f`, a mirror push or a zip of the working directory. A deleted file can remain in history.
 
+## Sync from a device
+
+Start with the public checkout. Compare individual source files, copy the intended changes and review the diff before staging. A device tree can contain identifiers even in source code.
+
+- Compare the live UI in `/srv/t3-shell` with `shell/ui/`. The deployment copy under `/opt/t3-phone/shell/ui` can lag behind local edits. Preserve the shared UI's board-provided labels and omit local timezone logging.
+- Compare the installed native sources under `/opt/t3-phone` with `devices/bramble/`. Keep the public [boot loader](../devices/bramble/debian/boot.h) reading its per-installation pin from the ramdisk. An older installed header can contain that private identifier as a C byte array.
+- Keep the board's optional service checks, test overrides and separate vendor inputs. Review [audio sources](../devices/bramble/audio/README.md) as a patch against the pinned upstream version. Exclude runtime files, captures and compiled helpers.
+
 ## Review a change
 
 Run from the repository root after staging. The guard reads the actual Git blobs, including paths staged before a later edit to the working copy. It reports categories and locations without reproducing matching lines.
@@ -21,9 +29,17 @@ python -B tools/check_public.py
 python -B -m unittest discover -s tools -p "test_*.py"
 ~~~
 
-Review the staged diff privately. The ignored-file list should be empty. The checker is intentionally conservative and does not prove authorship or license compliance. Review every new binary, its metadata and origin before changing an approved digest. Also run an independent secret scanner such as [Gitleaks](https://github.com/gitleaks/gitleaks) with redaction enabled.
+Review the staged diff privately. The ignored-file list should be empty. The checker flags common identifiers, including UUIDs in text and literal UUID byte arrays. It checks file content and paths only. Review author, committer, signature and message metadata separately before pushing. Review every new binary, its metadata and origin before changing an approved digest. Also run an independent secret scanner such as [Gitleaks](https://github.com/gitleaks/gitleaks) with redaction enabled.
 
 ## Export
+
+To check an existing branch, run the current guard on every reachable tree. This catches files removed from later commits. Run the following in a POSIX shell from a complete checkout.
+
+~~~sh
+git rev-list HEAD | while read -r commit; do
+    python -B tools/check_public.py "$commit" || exit 1
+done
+~~~
 
 For a single source snapshot use `git archive --format=zip --output=local/source.zip HEAD` after checking `python -B tools/check_public.py HEAD`. Create the ignored output directory first. Never share the whole checkout or its `.git` directory.
 

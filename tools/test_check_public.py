@@ -35,6 +35,23 @@ class SourcePolicy(unittest.TestCase):
             with self.subTest(case=i):
                 self.assertTrue(list(guard.content_issues("demo.txt", sample)))
 
+    def test_installed_header_volume_pin(self):
+        # Older device headers stored the private ext4 UUID as a C initializer.
+        name = "devices/bramble/debian/boot.h"
+        pin = uuid.uuid4().bytes
+        for declaration, values in (
+            ("static const unsigned char uuid[]", [f"0x{b:02x}" for b in pin]),
+            ("uint8_t volume_UUID[16]", [f"{b}u" for b in pin]),
+        ):
+            rows = ",\n    ".join(",".join(values[i:i+8]) for i in (0, 8))
+            header = f"// installed copy\n{declaration} = {{\n    {rows}\n}};\n"
+            self.assertEqual(list(guard.content_issues(name, header.encode())),
+                             ["line 2, embedded volume identifier"])
+        # The public loader declares a buffer and reads the pin at runtime.
+        for header in (b"unsigned char uuid[16];", b"unsigned char uuid[16] = {0};",
+                       b"static const char label[] = {1, 2, 3};"):
+            self.assertFalse(list(guard.content_issues(name, header)))
+
     def test_safe_examples_and_changed_art(self):
         text = b"192.0.2.80 127.0.0.1 /home/phone/Projects smoke@example.invalid"
         self.assertFalse(list(guard.content_issues("file.md", text)))
