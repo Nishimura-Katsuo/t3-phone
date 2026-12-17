@@ -154,6 +154,37 @@ body[data-warm="3"] .summary button:disabled i:last-child { display:inline-flex;
 .level::after { content:""; position:absolute; width:4px; height:18px; background:#12535e; top:50%; transform:translateY(-50%); right:11px; border-radius:4px; }
 .wide { gap:10px; width:100%; border-radius:26px; background:var(--button); height:51px; margin-top:20px; font-weight:550; }
 .wide i { width:19px; height:19px; }
+#more { gap:12px; }
+#more button, #device-actions button { flex:1; }
+#device-actions { border-top:1px solid var(--edge); }
+#device-actions [data-do="power"] { position:relative; border:0; justify-content:center; }
+#device-actions [data-do="power"]::before { content:""; position:absolute; left:0; width:1px; height:23px; background:var(--edge); }
+[data-do="power"], [data-do="power"] i { color:#ffb9b3; }
+/* The native seat independently checks the hold area at 360 × 780. */
+#power { background:linear-gradient(155deg,#09172c82,#030b1bcb); }
+.power-card {
+  position:absolute; inset:50% 20px auto; margin-top:-176px; height:352px;
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  border-radius:32px; padding:24px 19px 19px;
+  background:radial-gradient(ellipse at 50% 0%,#ed989d20,transparent 67%),var(--glass);
+}
+.power-symbol {
+  display:grid; place-items:center; width:68px; height:68px; margin-bottom:16px; border-radius:50%;
+  color:#ffd1c9; border:1px solid; border-color:#ffdfd68c #ffb9b338 #ffb9b348;
+  background:linear-gradient(145deg,#ffa49b55,#d76a8124 60%,#f589842b);
+}
+.power-symbol i { width:32px; height:32px; }
+.power-card p { margin:10px 0 0; max-width:250px; font-size:14px; color:#d3e1ef; }
+#power-confirm {
+  position:relative; overflow:hidden; margin-top:auto; height:56px; flex:none;
+  background:linear-gradient(150deg,#ffc9bd,#ff998f); color:#441924; font-weight:650;
+}
+#power-confirm span { position:relative; }
+#power-confirm::before { content:""; position:absolute; inset:0; background:#fff0e6; transform:scaleX(0); transform-origin:left; }
+body.motion #power-confirm.holding::before { animation:power-fill var(--hold-time) linear forwards; }
+@keyframes power-fill { to { transform:scaleX(1); } }
+#power-confirm:disabled { opacity:1; }
+#power-cancel { margin-top:10px; height:50px; flex:none; }
 .options { display:flex; gap:7px; margin:0 0 13px; }
 .options button { flex:1; border-radius:15px; height:42px; font-size:14px; background:var(--button); }
 .switch { width:43px; height:25px; background:#0410228a; border-radius:20px; padding:3px; }

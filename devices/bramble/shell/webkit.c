@@ -147,10 +147,10 @@ static void update(void) {
     snprintf(source, sizeof source,
         "window.deviceState?.({battery:%d,charging:%d,wifi:%d,server:%d,"
         "light:%d,temperature:%d,torch:%d,timeout:%d,free:%d,current:%d,uptime:%lu,address:%u,"
-        "ramTotal:%lu,diskTotal:%lu,diskAvailable:%lu,gpu:%d,"
+        "ramTotal:%lu,diskTotal:%lu,diskAvailable:%lu,gpu:%d,powerHoldMs:%d,"
         "model:'Pixel 4a 5G',platform:'Debian 13 · arm64',gpuName:'Adreno 620'})",
         state.a, state.b, state.c, state.d, state.e, state.f, state.g, state.h,
-        state.i, state.j, uptime, state.address, ram, total, avail, gpu_pixels != NULL);
+        state.i, state.j, uptime, state.address, ram, total, avail, gpu_pixels != NULL, POWER_HOLD_MS);
     run_js(source);
 }
 
@@ -208,6 +208,9 @@ static gboolean receive(gint fd, GIOCondition reason, gpointer unused) {
             key.pressed = false;
             wpe_view_backend_dispatch_keyboard_event(backend, &key);
         }
+        break;
+    case POWER_OFF:
+        if (!app) run_js(e.a ? "window.powerResult?.(true)" : "window.powerResult?.(false)");
         break;
     case STATE:
         state = e;
@@ -360,6 +363,7 @@ static void message(WebKitUserContentManager *manager, JSCValue *value, void *un
     int n;
     guint64 target;
     if (!strcmp(s, "lock")) e.op = LOCK;
+    else if (!strcmp(s, "poweroff") && scene == POWER_PAGE && !blank) e.op = POWER_OFF;
     else if (!strcmp(s, "wallpaper")) {
         have_wallpaper = 0;
         g_clear_pointer(&cache[1].data, g_free);
@@ -367,7 +371,7 @@ static void message(WebKitUserContentManager *manager, JSCValue *value, void *un
     }
     else if (!strcmp(s, "warm")) warming = 1;
     else if (!strcmp(s, "invalidate")) forget_pages();
-    // IDs 1-10 are already assigned. Let local pages use 11-15 without
+    // IDs 1-11 are already assigned. Let local pages use 12-15 without
     // touching the cache policy or colliding with warm-up frames.
     else if (g_str_has_prefix(s, "scene:") &&
              g_ascii_string_to_unsigned(s+6, 10, 1, PRERENDER-1, &target, NULL)) {

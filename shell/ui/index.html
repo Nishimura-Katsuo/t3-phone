@@ -74,7 +74,10 @@
         <button class="row" data-do="system"><i data-icon="battery"></i><span data-field="power"></span><b class="end" data-field="battery"></b><i data-icon="next"></i></button>
         <button class="row" data-do="t3"><i data-icon="terminal"></i>T3 Code<b class="end" data-field="server"></b><i data-icon="next"></i></button>
       </div>
-      <button class="wide" data-do="settings" id="more"><i data-icon="settings"></i>Settings</button>
+      <div class="line" id="more" hidden>
+        <button class="wide" data-do="settings"><i data-icon="settings"></i>Settings</button>
+        <button class="wide" data-do="power" data-if="powerHoldMs" hidden><i data-icon="power"></i>Shut down</button>
+      </div>
     </section>
     <section class="sheet" id="settings" hidden>
       <header><h1>Settings</h1><button data-do="home" aria-label="Home"><i data-icon="close"></i></button></header>
@@ -99,7 +102,19 @@
       <h2>Device</h2>
       <div class="group">
         <button data-do="system" class="row"><i data-icon="phone"></i>About this phone<i class="end" data-icon="next"></i></button>
-        <button data-do="lock" class="row"><i data-icon="lock"></i>Lock screen<b class="end">Swipe to unlock</b></button>
+        <div class="line" id="device-actions">
+          <button data-do="lock" class="row"><i data-icon="lock"></i>Lock screen</button>
+          <button data-do="power" class="row" data-if="powerHoldMs" hidden><i data-icon="power"></i>Shut down</button>
+        </div>
+      </div>
+    </section>
+    <section class="sheet" id="power" hidden aria-labelledby="power-title">
+      <div class="group power-card">
+        <div class="power-symbol"><i data-icon="power"></i></div>
+        <h1 id="power-title">Shut down?</h1>
+        <p id="power-info">This stops T3 and disconnects SSH. Save your work before continuing.</p>
+        <button class="wide" id="power-confirm" aria-describedby="power-info"><span aria-live="polite">Hold to shut down</span></button>
+        <button class="wide" id="power-cancel" data-do="back">Cancel</button>
       </div>
     </section>
     <section class="sheet" id="system" hidden>

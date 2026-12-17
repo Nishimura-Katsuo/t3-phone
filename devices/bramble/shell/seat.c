@@ -3,6 +3,7 @@
 #include "../kms.h"
 #include "wire.h"
 #include "motion.h"
+#include "power.h"
 #include <arpa/inet.h>
 #include <grp.h>
 #include <linux/input.h>
@@ -35,6 +36,8 @@ static int first_x, latest_x;
 static uint32_t released_at;
 static unsigned contacts;
 static pid_t renderer;
+static struct power_hold power_hold;
+static pid_t power_worker;
 struct sample {
     uint64_t time;
     uint32_t seq, copy_us, wait_us, touch_us;
@@ -159,7 +162,38 @@ static void command(unsigned op) {
 
 #include "app.h"
 
+// Queue an orderly systemd shutdown. Keep the input loop alive while the
+// manager responds. No renderer data becomes a command or an argument.
+static void request_poweroff(void) {
+    int confirmed = consume_power_hold(&power_hold, millis());
+    if (power_worker) return;
+    if (!confirmed || asleep || page != POWER_PAGE || motion.kind) {
+        command(POWER_OFF);  // a=0 reports rejection to the shell.
+        return;
+    }
+    pid_t pid = fork();
+    if (pid < 0) { command(POWER_OFF); return; }
+    if (!pid) {
+        signal(SIGTERM, SIG_DFL);
+        close_range(3, ~0U, 0);
+        execl("/usr/bin/systemctl", "systemctl", "--no-block", "--no-ask-password", "poweroff", NULL);
+        _exit(1);
+    }
+    power_worker = pid;
+}
+
+static void poll_poweroff(void) {
+    if (power_worker <= 0) return;
+    int status;
+    pid_t pid = waitpid(power_worker, &status, WNOHANG);
+    if (!pid || (pid < 0 && errno == EINTR)) return;
+    int ok = pid > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    power_worker = ok ? -1 : 0;  // Allow retry only on failure.
+    transmit(peer, (struct event){.op=POWER_OFF, .a=ok});
+}
+
 static void sleep_screen(void) {
+    power_hold.state = POWER_IDLE;
     close_app();
     if (asleep) return;
     asleep = 1;
@@ -244,13 +278,19 @@ static void input_events(int fd) {
                 save_settings();
                 send_state();
             }
+        } else if (ev.type == EV_SYN && ev.code == SYN_DROPPED) {
+            power_hold.state = POWER_IDLE;
         } else if (ev.type == EV_ABS) {
             if (ev.code == ABS_MT_SLOT) slot = ev.value;
+            if (slot && ev.code == ABS_MT_TRACKING_ID) power_hold.state = POWER_IDLE;
             if (slot != 0) continue;
             if (ev.code == ABS_MT_TRACKING_ID) pending = ev.value >= 0 ? DOWN : UP;
             if (ev.code == ABS_MT_POSITION_X) { x = ev.value; dirty = 1; }
             if (ev.code == ABS_MT_POSITION_Y) { y = ev.value; dirty = 1; }
         } else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
+            // Diagnostic input goes directly to send_input(), bypassing this gate.
+            if (page == POWER_PAGE && !asleep && !motion.kind && (pending || (active && dirty)))
+                power_touch(&power_hold, pending ? pending : MOVE, x / SCALE, y / SCALE, millis());
             if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) {
                 if (pending) {
                     if (pending == DOWN) cam.touch = cam.shutter_touch = 0;
@@ -349,6 +389,7 @@ static int receive(void) {
             app_touched = 0;
             if (app_fd >= 0) transmit(app_fd, (struct event){.op=APP_MIC});
         }
+        if (page != m.d) power_hold.state = POWER_IDLE;
         page = m.d;
         if (page == 1) close_app();
         motion.wallpaper = m.g == 1 ? shared + FRAME_BYTES : NULL;
@@ -390,6 +431,7 @@ static int receive(void) {
         }
         break;
     case LOCK: sleep_screen(); break;
+    case POWER_OFF: request_poweroff(); return 1;
     case CAMERA:
         if (m.a >= 0 && torch) toggle_torch(0);
         camera_request(m.a);
@@ -408,7 +450,7 @@ static int receive(void) {
             save_settings();
         }
         break;
-    case ACTIVE: camera_state(0); break;
+    case ACTIVE: power_hold.state = POWER_IDLE; camera_state(0); break;
     default: return 1;
     }
     send_state();
@@ -423,6 +465,7 @@ static void control(int fd) {
     char action[16] = {0};
     int count = sscanf(line, "%15s %d %d", action, &x, &y);
     if (count == 3 && x >= 0 && x < WIDTH/SCALE && y >= 0 && y < HEIGHT/SCALE) {
+        power_hold.state = POWER_IDLE;
         if (!strcmp(action, "down")) send_input(DOWN, x, y);
         if (!strcmp(action, "move")) send_input(MOVE, x, y);
         if (!strcmp(action, "up")) send_input(UP, x, y);
@@ -511,7 +554,8 @@ int main(void) {
         fds[n] = (struct pollfd){cam.fd, POLLIN, 0};
         fds[n+1] = (struct pollfd){app_fd, POLLIN, 0};
         int animating = motion.kind && (!motion.dragging || motion.dirty);
-        int rc = poll(fds, n+2, animating ? 0 : motion.dragging || cam.child > 0 || cam.writer > 0 ? 80 : 1000);
+        int busy = motion.dragging || cam.child > 0 || cam.writer > 0 || power_worker > 0;
+        int rc = poll(fds, n+2, animating ? 0 : busy ? 80 : 1000);
         if (rc < 0 && errno != EINTR) break;
         if (app_fd >= 0 && fds[n+1].revents) app_frame();
         if (fds[0].revents & (POLLHUP | POLLERR)) break;
@@ -522,6 +566,7 @@ int main(void) {
         if (cam.fd >= 0 && fds[n].fd == cam.fd && fds[n].revents) camera_read();
         camera_poll();
         mic_poll();
+        poll_poweroff();
         if (motion.dragging && !finger_down && millis()-released_at > 600)
             settle_motion(&motion, 1, micros());
         if (motion.kind && (!motion.dragging || motion.dirty) && !paint()) break;

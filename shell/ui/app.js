@@ -4,7 +4,7 @@ const all = selector => document.querySelectorAll(selector);
 const send = command => window.webkit.messageHandlers.device.postMessage(command);
 const visible = () => document.body.dataset.screen;
 const themes = ['Prism', 'Tide', 'Iris', 'Ember', 'Graphite'];
-const scenes = {lock:1, home:2, controls:3, settings:5, system:6, clock:7, notes:8, camera:9, t3:10};
+const scenes = {lock:1, home:2, controls:3, settings:5, system:6, clock:7, notes:8, camera:9, t3:10, power:11};
 const read = (key, fallback) => {
   try { return localStorage.getItem(key) ?? fallback; }
   catch { return fallback; }
@@ -119,7 +119,12 @@ function show(target, animate = true) {
   const from = visible();
   if (from === 'camera' && target !== from) send('camera:off');
   if (animate) transition(from, target);
-  if (target === 'controls' && from !== 'controls') previous = from === 'camera' ? 'home' : from;
+  if (target === 'controls' && from !== 'controls' && from !== 'power')
+    previous = from === 'camera' ? 'home' : from;
+  if (from === 'power' && target !== from) {
+    if (target === 'controls' && powerOrigin === 'settings') previous = 'settings';
+    resetPower();
+  }
   if (from === 'system' && target !== from) resetReconnect();
   if (from === 'notes' && target !== from) note.leave();
   $('more').hidden = locked;
@@ -135,6 +140,7 @@ function show(target, animate = true) {
 function unlock() { locked = false; show('home'); }
 function back() {
   if (visible() === 'controls') show(previous);
+  else if (visible() === 'power') show(powerOrigin);
   else if (visible() === 'system') {
     show(aboutParent);
     if (aboutParent === 'controls') previous = aboutBehind;
@@ -219,6 +225,51 @@ function cancelLight() {
   send('preview-light:' + d.light);
   lightMeter(Math.max(1, Math.round(d.light / 10.23)));
 }
+// Opening the confirmation never requests shutdown. A separate hold must
+// finish on the button, and the seat checks the physical gesture independently.
+const powerButton = $('power-confirm'), powerLabel = powerButton.firstElementChild;
+const powerInfo = $('power-info'), powerWarning = powerInfo.textContent;
+let powerOrigin = 'settings', powerTimer;
+function resetPower() {
+  clearTimeout(powerTimer);
+  powerButton.classList.remove('holding');
+  powerButton.disabled = $('power-cancel').disabled = false;
+  powerInfo.textContent = powerWarning;
+  powerLabel.textContent = 'Hold to shut down';
+}
+function holdPower(contact) {
+  contact.power = true;
+  powerInfo.textContent = 'Slide off the button to cancel.';
+  powerLabel.textContent = 'Keep holding…';
+  powerButton.style.setProperty('--hold-time', d.powerHoldMs + 'ms');
+  powerButton.classList.add('holding');
+  powerTimer = setTimeout(() => {
+    if (start !== contact || !active || locked || visible() !== 'power') return;
+    contact.armed = true;
+    powerInfo.textContent = 'Release to shut down or slide off the button to cancel.';
+    powerLabel.textContent = 'Release now';
+  }, d.powerHoldMs);
+}
+function onPowerButton(point) {
+  return powerButton.contains(document.elementFromPoint(point.clientX, point.clientY));
+}
+function releasePower(contact, point) {
+  resetPower();
+  if (!contact.armed || locked || !active || visible() !== 'power' || !onPowerButton(point)) return;
+  powerButton.disabled = $('power-cancel').disabled = true;
+  powerLabel.textContent = 'Shutting down…';
+  send('poweroff');
+  powerTimer = setTimeout(() => window.powerResult(false), 8000);
+}
+window.powerResult = ok => {
+  if (visible() !== 'power' || !powerButton.disabled) return;
+  clearTimeout(powerTimer);
+  if (!ok) {
+    resetPower();
+    toast('Couldn’t shut down. Try again.');
+  }
+};
+
 function resetReconnect() {
   clearTimeout(reconnectTimeout);
   reconnectUntil = 0;
@@ -303,6 +354,12 @@ function action(node) {
   switch (op) {
     case 'unlock': unlock(); break;
     case 'lock': send('lock'); break;
+    case 'power':
+      if (!locked && d.powerHoldMs && ['controls', 'settings'].includes(visible())) {
+        powerOrigin = visible();
+        show('power');
+      }
+      break;
     case 'camera': case 'main': openLens(0); break;
     case 'retry': openLens(lens); break;
     case 'reconnect':
@@ -393,12 +450,18 @@ function endSlide(first, commit) {
 }
 document.addEventListener('touchstart', event => {
   endWarmup();
+  if (visible() === 'power' && (powerButton.disabled || start?.power)) {
+    if (start?.power) { resetPower(); start = null; }
+    event.preventDefault();
+    return;
+  }
   const p = event.changedTouches[0], moving = momentum;
   momentum = null;
   // The touch can interrupt an offscreen paint. Pick the control on the
   // restored screen, even if WebKit hit-tested the prerendered one.
   const target = document.elementFromPoint(p.clientX, p.clientY) || event.target;
   start = {x:p.clientX, y:p.clientY, page:visible(), hit:target.closest('button')};
+  if (start.hit === powerButton) { event.preventDefault(); return holdPower(start); }
   if (start.hit?.dataset.key) { event.preventDefault(); return pressKey(start); }
   const scroller = target.closest('[data-scroll]');
   if (scroller) {
@@ -417,6 +480,10 @@ document.addEventListener('touchstart', event => {
 }, {passive:false});
 document.addEventListener('touchmove', event => {
   const p = event.changedTouches[0];
+  if (start?.power) {
+    if (!onPowerButton(p)) { resetPower(); start = null; }
+    return;
+  }
   if (start?.board) return moveKey(start, p);
   if (start?.scroller) {
     if (Math.abs(p.clientY-start.y) > 6 || start.scrolled) {
@@ -435,6 +502,7 @@ document.addEventListener('touchmove', event => {
     beginSlide(event.changedTouches[0]);
 }, {passive:true});
 document.addEventListener('touchcancel', () => {
+  if (start?.power) resetPower();
   start?.hit?.classList.remove("pressed","alternate");
   if (start?.slide) endSlide(start, false);
   start = null; cancelLight();
@@ -444,6 +512,7 @@ document.addEventListener('touchend', event => {
   if (!start) return;
   const p = event.changedTouches[0], dy = p.clientY - start.y, dx = p.clientX - start.x;
   const first = start;
+  if (first.power) { start = null; return releasePower(first, p); }
   if (first.board) {
     start = null;
     if (!first.used && first.page === visible() && Math.abs(dx)<20 && Math.abs(dy)<24)

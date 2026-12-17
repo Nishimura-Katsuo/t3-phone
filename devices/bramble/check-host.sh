@@ -9,6 +9,8 @@ while IFS= read -r -d '' script; do
 done < <(find . -type f \( -name '*.sh' -o -name start -o -name prepare -o -name mic-switch \) -print0)
 cc -O2 -Wall -Wextra -Werror shell/test_motion.c -o "$work/motion"
 "$work/motion"
+cc -O2 -Wall -Wextra -Werror shell/test_power.c -o "$work/power"
+"$work/power"
 cross() {
     aarch64-linux-gnu-gcc -Os -s -static -Wall -Wextra -Werror "$@"
 }

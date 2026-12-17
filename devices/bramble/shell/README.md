@@ -5,12 +5,19 @@ The display service runs independently of OpenSSH and the T3 user service. [The 
 ## Using the phone
 
 - Tap or press Power to wake. The wake contact is consumed. Swipe up or tap the clock to unlock. Pull down from the top for Quick settings and swipe up from the bottom to go home.
+- To turn the phone off, unlock it and tap **Shut down** in Quick settings or under **Settings → Device**. Hold the confirmation button for 1.2 seconds and release when prompted. Lift early or slide off to cancel the hold. **Cancel** or the bottom handle returns to the previous screen.
 - The status bar shows battery temperature and available RAM (`MemAvailable`). Open **Settings → About this phone** for available and total RAM and disk space, power, GPU status, Wi-Fi address and the local T3 listener.
 - Volume keys change brightness. Settings controls the screen timeout, motion, clock format and wallpaper.
 - Notes imports the previous scratchpad and searches both titles and bodies. Tap the text to position the cursor. After confirming a deletion, use **Undo delete** before locking or deleting another note.
 - Double-tap Shift for Caps Lock, hold Backspace to repeat and slide on Space to move the cursor. Hold 6 for `^`. In T3, hold Return to insert a newline. Tap the bottom handle to dismiss the keyboard, then tap the editor to reopen it.
 - Clock saves the stopwatch, laps and timer locally. The countdown continues with the screen off. The visual alert appears on wake and does not ring or wake the phone.
 - The torch is independent of the camera. [The camera is disabled](../camera/README.md).
+
+## Shutdown
+
+**Lock screen** leaves SSH and T3 running. **Shut down** asks systemd to power off the entire phone. This stops active work and disconnects remote sessions. Save your work first.
+
+The buttons require the updated [native host and UI](../debian/README.md#edit-or-recover-the-display). The WebKit shell sends one fixed request on release. The [seat](seat.c) checks the active screen and a fresh, single-use [physical hold](power.h) before starting `systemctl poweroff`. Diagnostic touch messages cannot authorize shutdown. The swipe lock provides no authentication.
 
 ## Native boundary
 
@@ -61,7 +68,7 @@ Use a disposable non-root Linux environment with networking disconnected, no per
 T3_OFFSCREEN_TEST=1 bash devices/bramble/shell/check.sh
 ~~~
 
-[check.sh](check.sh) checks JavaScript syntax, runs the [motion tests](test_motion.c) and builds the seat, display utilities, GPU bridge and WPE host. [test_shell.py](test_shell.py) runs the renderer against a simulated seat. It checks gestures, keyboard dismissal and reopening, tap versus hold on Return, Wi-Fi reconnect confirmation, brightness changes and the camera test pattern. It never connects to a live T3 session, changes Wi-Fi, opens the camera or records sound.
+[check.sh](check.sh) checks JavaScript syntax, runs the [motion](test_motion.c) and [shutdown gesture](test_power.c) tests and builds the seat, display utilities, GPU bridge and WPE host. [test_shell.py](test_shell.py) runs the renderer against a simulated seat. It checks gestures, shutdown confirmation and cancellation, keyboard dismissal and reopening, tap versus hold on Return, Wi-Fi reconnect confirmation, brightness changes and the camera test pattern. It never calls the system manager, connects to a live T3 session, changes Wi-Fi, opens the camera or records sound.
 
 Set `T3_BENCHMARK=1` for a separate run comparing cache timings. Both modes use software rendering and exclude physical presentation.
 

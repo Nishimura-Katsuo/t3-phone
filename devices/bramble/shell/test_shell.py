@@ -15,7 +15,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 FRAME, PRESENTED, DOWN, MOVE, UP, BRIGHTNESS, STATE, WAKE, BLANK, HOME, RELOAD, TORCH, LOCK, \
-    TIMEOUT, ACTIVE, CAMERA, LENS, SHUTTER, RECONNECT, SETTLE, APP_KEY, APP_MIC = range(1, 23)
+    TIMEOUT, ACTIVE, CAMERA, LENS, SHUTTER, RECONNECT, SETTLE, APP_KEY, APP_MIC, POWER_OFF = range(1, 24)
 WIRE = struct.Struct("=III10i")
 SIZE = 1080 * 2340 * 4
 STILL, SHADE_DOWN, SHADE_UP, APP_IN, APP_OUT, UNLOCK, FADE = range(7)
@@ -154,6 +154,30 @@ def check_reconnect(host):
     host.expect(FRAME, FADE)
 
 
+def check_power(host):
+    # Only the WebKit process is running. All requests end at this socket.
+    host.finger((265, 697))
+    host.expect(FRAME, FADE, 185, 0, 11)
+    confirm = (180, 458)
+    host.finger(confirm)
+    check(not any(e[0] == POWER_OFF for e in host.events), "tap requested shutdown")
+    host.send(DOWN, *confirm)
+    host.receive(.15)
+    host.send(MOVE, 180, 521)
+    host.receive(1.25)
+    host.send(UP, *confirm)
+    host.receive(.15)
+    check(not any(e[0] == POWER_OFF for e in host.events), "canceled hold requested shutdown")
+    host.send(DOWN, *confirm)
+    host.receive(1.45)
+    check(not any(e[0] == POWER_OFF for e in host.events), "shutdown before release")
+    host.send(UP, *confirm)
+    host.expect(POWER_OFF)
+    host.send(POWER_OFF, 0)  # Simulate rejection and verify navigation recovers.
+    host.finger((180, 522))
+    host.expect(FRAME, FADE, 185, 0, 5)
+
+
 def exercise():
     check(os.getuid() and os.environ.get("T3_OFFSCREEN_TEST") == "1", "Use a disposable test user")
     host = Host()
@@ -166,12 +190,17 @@ def exercise():
         host.drag(UNLOCK, 678, 565, 223)
         host.drag(SHADE_DOWN, 25, 225, 35, 0)
         host.drag(SHADE_DOWN, 25, 225, 425)
+        host.finger((266, 623))
+        host.expect(FRAME, SHADE_UP, 235, 0, 11)
+        host.finger((180, 763))  # Back returns to Quick settings.
+        host.expect(FRAME, SHADE_DOWN, 290, 0, 3)
         host.drag(SHADE_UP, 610, 452, 590, 0)
         host.drag(SHADE_UP, 610, 452, 280)
         check_keyboard(host)
         host.finger((305, 565))
         host.expect(FRAME, APP_IN)
         check_reconnect(host)
+        check_power(host)
         host.drag(APP_OUT, 761, 642, 507)
         host.finger((145, 695))
         host.expect(CAMERA, 0)
@@ -198,6 +227,9 @@ def exercise():
         host.receive(.2)
         host.finger((310, 695))
         host.expect(FRAME, SHADE_DOWN)
+        host.finger((266, 623))
+        check(not any(e[0] == FRAME and e[4] == 11 for e in host.events),
+              "shutdown opened from locked Quick settings")
         host.finger((150, 350), (200, 350), (260, 350))
         light = [e for e in host.events if e[0] == BRIGHTNESS]
         check(len(light) >= 2 and all(e[2] == 1 for e in light[:-1]) and light[-1][2] == 0,

@@ -19,6 +19,8 @@ compile() {
 for f in "$ui"/*.js shell/t3-input.js; do node --check "$f"; done
 compile shell/test_motion.c -o "$work/motion"
 "$work/motion"
+compile shell/test_power.c -o "$work/power"
+"$work/power"
 compile shell/seat.c -o "$work/t3-seat" $(pkg-config --cflags --libs libdrm) -lyuv -ljpeg
 compile shell/pattern.c -o "$work/t3-pattern"
 compile shell/readback.c -o "$work/t3-readback" $(pkg-config --cflags --libs libdrm libpng)

@@ -34,7 +34,7 @@ SERVICES = (
     "debian/systemd/phone-system.conf", "debian/systemd/t3code-path.conf", "debian/systemd/install.sh",
     "debian/systemd/power-control.sh", "debian/systemd/lan-filter.sh",
     "debian/systemd/power-monitor.sh", "shell/seat.c", "shell/webkit.c",
-    "shell/wire.h", "shell/motion.h", "shell/display.sh", "shell/readback.c",
+    "shell/wire.h", "shell/motion.h", "shell/power.h", "shell/display.sh", "shell/readback.c",
     "shell/app.h", "shell/appview.h", "shell/t3-view.py", "shell/t3-input.js",
     "shell/mic-seat.h", "shell/mic-web.h",
     "gpu/bridge.c", "gpu/probe.c", "gpu/turnip.json",
@@ -42,7 +42,7 @@ SERVICES = (
     "audio/t3-audio-map.service", "audio/pixel-audio.service", "audio/pixel-pulse.service",
     "audio/mapper/LICENSE", "audio/mapper/bramble.patch", "audio/mapper/build.sh",
     "audio/vendor.sha256", "audio/install.sh", "audio/README.md",
-    "debian/test-development.sh", "shell/test_motion.c", "shell/test_shell.py", "shell/PHONE-GUIDE.md",
+    "debian/test-development.sh", "shell/test_motion.c", "shell/test_power.c", "shell/test_shell.py", "shell/PHONE-GUIDE.md",
     "shell/check.sh",
     "camera/size.h", "shell/viewfinder.h", "shell/pattern.c",
 )

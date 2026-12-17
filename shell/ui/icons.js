@@ -5,6 +5,7 @@ const glyphs = {
   flip: '<path d="M4 9a8.4 8.4 0 0 1 14-3l2 3m0-5v5h-5m5 6a8.4 8.4 0 0 1-14 3l-2-3m0 5v-5h5"/><circle cx="12" cy="12" r="2.3"/>',
   motion: '<path d="m4 5 7 7-7 7m9-14 7 7-7 7"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+  power: '<path d="M12 2v10M6.7 5.3a9 9 0 1 0 10.6 0"/>',
   up: '<path d="m5 15 7-7 7 7"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',

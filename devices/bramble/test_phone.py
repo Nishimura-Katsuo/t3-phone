@@ -235,6 +235,8 @@ class UploadTests(unittest.TestCase):
 
             self.assertIn("shell/motion.h", paths)
             self.assertIn("shell/test_motion.c", paths)
+            self.assertIn("shell/power.h", paths)
+            self.assertIn("shell/test_power.c", paths)
             self.assertIn("shell/test_shell.py", paths)
             self.assertIn("debian/test-development.sh", paths)
             guide = archive.extractfile("shell/PHONE-GUIDE.md").read()

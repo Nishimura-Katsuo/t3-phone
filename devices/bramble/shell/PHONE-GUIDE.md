@@ -38,7 +38,7 @@ Add the destination immediately before `</main>`, alongside the other sections.
 </section>
 ~~~
 
-In `app.js`, add `tools:11` to `scenes` and add this case inside `action(node)`'s `switch (op)`.
+In `app.js`, add `tools:12` to `scenes` and add this case inside `action(node)`'s `switch (op)`.
 
 ~~~js
 case 'tools': show(op); break;
@@ -46,7 +46,7 @@ case 'tools': show(op); break;
 
 Unlock, open Settings, tap Tools and check the uptime. Close it with the × or swipe up from the bottom. `window.deviceState` populates `data-field` values even on hidden screens. Reuse existing fields such as `battery`, `address` and `storage` before adding native code.
 
-Use a unique scene number. IDs 1–10 are in use. Locked Quick settings uses 4 and T3 uses 10. IDs 11–15 are available for new screens. Only 1–6 are cached. Values from 16 up are reserved for rendering. Keep `show()`, `stamp()`, `#scene-mark` and the `data-warm` CSS intact so late frames can't replace a new screen. Downward swipes starting in the top 72 pixels open Quick settings. Upward swipes from the bottom 64 return home.
+Use a unique scene number. IDs 1–11 are in use. Locked Quick settings uses 4, T3 uses 10 and shutdown confirmation uses 11. IDs 12–15 are available for new screens. Only 1–6 are cached. Values from 16 up are reserved for rendering. Keep `show()`, `stamp()`, `#scene-mark` and the `data-warm` CSS intact so late frames can't replace a new screen. Downward swipes starting in the top 72 pixels open Quick settings. Upward swipes from the bottom 64 return home.
 
 ## Check or recover an edit
 
@@ -64,6 +64,8 @@ Look for `local shell ready` after saving. For a broken example, restore just th
 The local shell renderer is offline. T3 runs in a separate view with its own loopback forward, profile and keyboard focus handling. Keep scripts local, use deferred script files, and keep secrets and untrusted HTML out of the UI. The lock gesture has no PIN. Leave the camera disabled pending a driver fix.
 
 Native sources are in `/opt/t3-phone/shell`. Trace `send()` through `message()` in `webkit.c`, the fixed operations in `wire.h` and `receive()` in `seat.c`. The seat owns hardware. Return data via `send_state()`, `update()` and `window.deviceState`. Validate each operation and its bounds. Never expose arbitrary commands. Preserve `window.shellReady` and `window.phoneAction`.
+
+Keep the bounds of `#power-confirm` in sync with `power_touch()` in `power.h`. Use the simulated seat to test the hold. Releasing a completed hold on the real screen shuts down the phone, including active T3 and SSH sessions.
 
 For native changes, review the diff before rebuilding. This also refreshes board scripts.
 
